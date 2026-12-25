@@ -410,7 +410,7 @@ function vReveal(){
 
 function vTeam(){
   const g = G(), need = TEAM_SIZES[g.count][g.questIdx], lead = isLeader();
-  const btns = S.players.map((p,i)=>`<button class="pbtn ${g.team.includes(i)?"sel":""}" ${lead?`data-act="pick" data-i="${i}"`:'tabindex="-1"'} ${lead?"":'data-ro="1"'}>${i===g.leader?'<span class="crown">👑</span> ':""}${esc(p.name)}${i===meIdx()?" (나)":""}</button>`).join("");
+  const btns = S.players.map((p,i)=>`<button class="pbtn ${g.team.includes(i)?"sel":""}" ${lead?`data-act="pick" data-i="${i}"`:'tabindex="-1"'} ${lead?"":'data-ro="1"'}>${i===g.leader?'<span class="crown">👑</span> ':""}${esc(p.name)}${i===meIdx()?" (나)":""}${questBadges(i)}</button>`).join("");
   return `${board()}
   <div class="card ${lead?"turn":""}">
     <h2>${g.questIdx+1}번째 원정 · 팀 구성</h2>
@@ -423,6 +423,13 @@ function vTeam(){
   </div>
   ${ui.error?`<div class="err">${esc(ui.error)}</div>`:""}
   ${myRoleBox()}${logCard()}`;
+}
+
+// 이 사람이 다녀온 원정 번호를 원으로 표시 (파랑 테두리 = 성공, 빨강 = 실패)
+function questBadges(i){
+  const b = G().quests.map((q,k)=> q && q.team.includes(i)
+    ? `<span class="qb ${q.result}" title="${k+1}원정 ${q.result==="s"?"성공":"실패"}">${k+1}</span>` : "").join("");
+  return b ? `<span class="qbs">${b}</span>` : "";
 }
 
 function teamPills(team){ return team.map(i=>`<span class="pill">${pname(i)}</span>`).join(" "); }
@@ -519,7 +526,7 @@ function vQuestResult(){
 
 function vAssassin(){
   const g = G(), me = meIdx(), asn = g.assassin, amA = me === asn;
-  const btns = S.players.map((p,i)=>i===asn?"":`<button class="pbtn ${g.assassinTarget===i?"sel":""}" ${amA?`data-act="aim" data-i="${i}"`:'data-ro="1"'}>${esc(p.name)}</button>`).join("");
+  const btns = S.players.map((p,i)=>i===asn?"":`<button class="pbtn ${g.assassinTarget===i?"sel":""}" ${amA?`data-act="aim" data-i="${i}"`:'data-ro="1"'}>${esc(p.name)}${questBadges(i)}</button>`).join("");
   return `${board()}
   <div class="banner e">
     <div class="big">🗡️ 암살 시간</div>
@@ -538,7 +545,7 @@ function vEnd(){
   const rows = S.players.map((p,i)=>{
     const r = ROLES[g.roles[i]];
     return `<div class="row" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)">
-      <b>${esc(p.name)}${i===meIdx()?' <span class="crown">(나)</span>':""}</b><span class="pill ${r.team}">${r.name}</span></div>`;
+      <b>${esc(p.name)}${i===meIdx()?' <span class="crown">(나)</span>':""}${questBadges(i)}</b><span class="pill ${r.team}">${r.name}</span></div>`;
   }).join("");
   return `<div class="banner ${win?"g":"e"}">
     <div class="big">${win?"🛡️ 선의 승리!":"🗡️ 악의 승리!"}</div>

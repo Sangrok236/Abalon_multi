@@ -126,8 +126,10 @@ test("secret vote hides detail; public shows it", () => {
     // 투표 중에는 누가 뭘 냈는지 안 보임
     r.act(ps[0], { t: "vote", v: true });
     const mid = r.viewFor(ps[1]).game;
-    assert.equal(mid.voted[0], true);
+    assert.ok(!("voted" in mid), "who voted must not be sent");
     assert.ok(!("votes" in mid));
+    assert.equal(r.viewFor(ps[0]).game.my.vote, true);
+    assert.equal(mid.my.vote, null);
     ps.forEach(p => r.act(p, { t: "vote", v: true }));
     assert.equal(r.g.lastVote.detail === null, secret);
   }

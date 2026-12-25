@@ -101,6 +101,7 @@ wss.on("connection", ws => {
 });
 
 function handle(ws, msg) {
+  if (msg.t === "ping") { send(ws, { t: "pong" }); return; }
   if (msg.t === "create") {
     const room = new Room(newCode());
     const p = room.addPlayer(msg.name);
@@ -141,8 +142,10 @@ function handle(ws, msg) {
     }
   }
   if (!room.players.length) { rooms.delete(room.code); return; }
-  // 원정 카드는 낸 사람에게만 알림 (다른 사람에게 메시지가 가면 누가/몇 명이 냈는지 티가 남)
-  if (msg.t === "quest" && room.phase === "quest") { send(ws, { t: "state", state: room.viewFor(p) }); return; }
+  // 찬반 투표·원정 카드는 낸 사람에게만 알림 (다른 사람에게 메시지가 가면 누가/몇 명이 냈는지 티가 남)
+  if ((msg.t === "quest" && room.phase === "quest") || (msg.t === "vote" && room.phase === "vote")) {
+    send(ws, { t: "state", state: room.viewFor(p) }); return;
+  }
   broadcast(room);
 }
 

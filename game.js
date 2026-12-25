@@ -353,7 +353,7 @@ class Room {
       secretVote: g.secretVote,
       roleCounts,
       revealed: g.revealed,
-      voted: g.votes ? g.votes.map(v => v !== null) : null,
+      // 누가 이미 찬반 투표했는지도 보내지 않음 (본인 표는 my.vote)
       lastVote: g.lastVote,
       // 누가 원정 카드를 냈는지(=누가 고민 중인지)는 아무에게도 보내지 않음
       lastQuest: g.lastQuest,

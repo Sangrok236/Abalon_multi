@@ -75,6 +75,25 @@ const ui = {
 
 // ---------- 연결 ----------
 let ws = null, retry = 0, retryTimer = null;
+// 폰이 잠들었다 깨면 연결이 조용히 죽어 있을 수 있음 → 주기적으로 확인하고, 응답 없으면 다시 연결
+let lastMsgAt = Date.now(), checkTimer = null;
+function forceReconnect(){
+  if(!ws) { connect(); return; }
+  const dead = ws; ws = null;
+  dead.onclose = dead.onmessage = dead.onopen = null;
+  try{ dead.close(); }catch(e){}
+  ui.connected = false; render();
+  retry = 0; connect();
+}
+function expectReply(ms){
+  clearTimeout(checkTimer);
+  const sentAt = Date.now();
+  checkTimer = setTimeout(() => { if(lastMsgAt < sentAt && !ui.replaced) forceReconnect(); }, ms);
+}
+setInterval(() => {
+  if(ws && ws.readyState === 1){ send({t:"ping"}); expectReply(6000); }
+}, 10000);
+
 function connect(){
   clearTimeout(retryTimer);
   if(ui.replaced) return;
@@ -87,7 +106,9 @@ function connect(){
     render();
   };
   ws.onmessage = e => {
+    lastMsgAt = Date.now();
     const m = JSON.parse(e.data);
+    if(m.t === "pong") return;
     if(m.t === "joined"){ session = {code:m.code, token:m.token}; LS.set(SESSION_KEY, session); ui.busy=false; history.replaceState(null, "", `?room=${m.code}`); }
     else if(m.t === "state"){ onState(m.state); }
     else if(m.t === "error"){ ui.error = m.msg; ui.busy=false; render(); }
@@ -102,14 +123,23 @@ function connect(){
   };
 }
 function send(obj){ if(ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
-function act(obj){ ui.error = null; send(obj); }
+function act(obj){
+  ui.error = null;
+  if(!ws || ws.readyState !== 1){ ui.error = "연결 중이에요. 잠시 후 다시 눌러 주세요."; render(); connect(); return; }
+  send(obj);
+  expectReply(4000); // 4초 안에 서버 응답이 없으면 다시 연결 (다시 연결되면 최신 화면을 받아옴)
+}
 function leaveLocal(reason){
   session = null; S = null; LS.del(SESSION_KEY); ui.busy=false;
   ui.notice = reason || null; ui.roleOpen = false;
   history.replaceState(null, "", location.pathname.replace(/\d+$/,""));
   render();
 }
-document.addEventListener("visibilitychange", () => { if(!document.hidden) connect(); });
+document.addEventListener("visibilitychange", () => {
+  if(document.hidden) return;
+  if(ws && ws.readyState === 1){ send({t:"ping"}); expectReply(3000); }
+  else connect();
+});
 window.addEventListener("online", connect);
 
 function onState(st){
@@ -398,7 +428,7 @@ function vTeam(){
 function teamPills(team){ return team.map(i=>`<span class="pill">${pname(i)}</span>`).join(" "); }
 
 function vVote(){
-  const g = G(), v = g.my.vote, cnt = g.voted.filter(Boolean).length;
+  const g = G(), v = g.my.vote;
   return `${board()}
   <div class="card center ${v===null?"turn":""}">
     <h2>원정대 찬반 투표 ${g.secretVote?"🤫":"✋"}</h2>
@@ -412,8 +442,9 @@ function vVote(){
     <div class="muted" style="margin-top:10px">${v===null?"과반수(동수는 부결)가 찬성하면 가결입니다.":"투표했어요. 모두 낼 때까지 바꿀 수 있어요."}
       ${g.secretVote?"<br>누가 뭘 냈는지는 공개되지 않아요.":"<br>결과에서 각자 뭘 냈는지 공개돼요."}</div>
   </div>
-  <div class="card"><h2>투표 ${cnt}/${g.count}</h2>${playerChips(i=>g.voted[i])}</div>
-  ${isLeader() && cnt===0?`<button class="ghost" data-act="cancelProposal">← 제안 취소하고 팀 다시 고르기</button><div class="gap"></div>`:""}
+  ${waitLine("모두 투표하면 결과가 나와요")}
+  ${ui.error?`<div class="err">${esc(ui.error)}</div>`:""}
+  ${isLeader()?`<button class="ghost" data-act="cancelProposal">← 제안 취소하고 팀 다시 고르기 (아무도 투표 안 했을 때만)</button><div class="gap"></div>`:""}
   ${myRoleBox()}`;
 }
 

@@ -355,7 +355,7 @@ class Room {
       revealed: g.revealed,
       voted: g.votes ? g.votes.map(v => v !== null) : null,
       lastVote: g.lastVote,
-      questDone: g.questVotes ? g.team.map(i => g.questVotes[i] !== null) : null,
+      // 누가 원정 카드를 냈는지(=누가 고민 중인지)는 아무에게도 보내지 않음
       lastQuest: g.lastQuest,
       log: g.log,
       my: {

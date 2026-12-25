@@ -173,3 +173,22 @@ test("start validation", () => {
   r.act(ps[0], { t: "setOpts", opts: { morgana: 1, mordred: 1 } });
   assert.throws(() => r.act(ps[0], { t: "start" }), /특수 악/);
 });
+
+test("quest phase never reveals who has played a card", () => {
+  const { r, ps } = makeRoom(5);
+  r.act(ps[0], { t: "start" });
+  ps.forEach(p => r.act(p, { t: "revealOk" }));
+  const leader = r.players[r.g.leader];
+  for (let i = 0; r.g.team.length < r.need(); i++) r.act(leader, { t: "pick", i });
+  r.act(leader, { t: "propose" });
+  ps.forEach(p => r.act(p, { t: "vote", v: true }));
+  r.act(r.players[r.g.leader], { t: "next" });
+  const first = r.players[r.g.team[0]];
+  r.act(first, { t: "quest", v: "s" });
+  for (const p of ps) {
+    const v = r.viewFor(p).game;
+    assert.ok(!("questDone" in v));
+    // 본인 것만 보임
+    assert.equal(v.my.questVote, p === first ? "s" : null);
+  }
+});

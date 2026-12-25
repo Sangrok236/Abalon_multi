@@ -445,7 +445,6 @@ function vVoteResult(){
 
 function vQuest(){
   const g = G(), me = meIdx(), onTeam = g.team.includes(me), mv = g.my.questVote;
-  const done = g.questDone.filter(Boolean).length;
   let main;
   if(onTeam && mv===null){
     const good = ROLES[g.my.role].team === "g";
@@ -460,10 +459,10 @@ function vQuest(){
     main = `<div class="card center">
       <h2>${g.questIdx+1}번째 원정 진행 중</h2>
       ${onTeam?`<div style="margin-bottom:8px">✓ 카드를 냈어요</div>`:""}
-      ${waitLine(`원정대가 카드를 내는 중… (${done}/${g.team.length})`)}
+      ${waitLine("원정대가 카드를 내는 중… 모두 내면 결과가 나와요")}
     </div>`;
   }
-  const chips = `<div class="chips">${g.team.map((i,k)=>`<span class="chip ${g.questDone[k]?"done":""}">${pname(i)}${g.questDone[k]?" ✓":""}</span>`).join("")}</div>`;
+  const chips = `<div class="chips">${g.team.map((i,k)=>`<span class="chip">${pname(i)}</span>`).join("")}</div>`;
   return `${board()}${main}
   <div class="card"><h2>원정대</h2>${chips}</div>
   ${ui.error?`<div class="err">${esc(ui.error)}</div>`:""}
